@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打字练习 - 指法训练 & 打字游戏</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e8f0fe 0%, #f3e8ff 50%, #fce8f0 100%);
+            min-height: 100vh; display: flex; justify-content: center; align-items: flex-start;
+            padding: 20px; position: relative; overflow-x: hidden; overflow-y: auto;
+        }
+        .stars-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        .stars-layer .star { position: absolute; border-radius: 50%; background: rgba(102, 126, 234, 0.3); }
+        .orb { position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; }
+        .orb-1 { width: 400px; height: 400px; background: rgba(102, 126, 234, 0.08); top: -100px; left: -100px; animation: orbFloat1 18s ease-in-out infinite; }
+        .orb-2 { width: 350px; height: 350px; background: rgba(240, 147, 251, 0.06); bottom: -80px; right: -80px; animation: orbFloat2 22s ease-in-out infinite; }
+        .orb-3 { width: 300px; height: 300px; background: rgba(72, 219, 251, 0.05); top: 50%; left: 50%; transform: translate(-50%, -50%); animation: orbFloat3 15s ease-in-out infinite; }
+        @keyframes orbFloat1 { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(100px, 80px); } 66% { transform: translate(-50px, 120px); } }
+        @keyframes orbFloat2 { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(-80px, -60px); } 66% { transform: translate(60px, -100px); } }
+        @keyframes orbFloat3 { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.3); } }
+        .container {
+            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px; padding: 40px; max-width: 900px; width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.08); border: 1px solid rgba(255,255,255,0.6); position: relative; z-index: 1;
+        }
+        h1 {
+            text-align: center; margin-bottom: 20px; font-size: 2.4rem; font-weight: 800;
+            background: linear-gradient(135deg, #4a3aad, #7c3aed, #a855f7, #4a3aad); background-size: 300% 300%;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; animation: titleGradient 6s ease infinite;
+        }
+        @keyframes titleGradient { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .mode-tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; }
+        .mode-tab { padding: 12px 24px; font-size: 1rem; font-weight: 600; border: 2px solid #e0e0ff; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; background: white; color: #667eea; }
+        .mode-tab:hover { background: #f0f0ff; border-color: #c0c0ff; color: #5568d3; }
+        .mode-tab.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-color: transparent; box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4); }
+        .stats-container { display: flex; justify-content: space-around; margin-bottom: 30px; flex-wrap: wrap; gap: 15px; }
+        .stat-box { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px 25px; border-radius: 14px; text-align: center; min-width: 100px; }
+        .stat-label { font-size: 0.85rem; opacity: 0.9; margin-bottom: 5px; }
+        .stat-value { font-size: 1.8rem; font-weight: 700; }
+        .timer-box { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .progress-bar { width: 100%; height: 6px; background: #e8e8e8; border-radius: 3px; margin-bottom: 20px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea 0%, #764ba2 100%); border-radius: 3px; transition: width 0.3s ease; }
+        .text-display { background: #f8f9fc; border: 1px solid #e8e8f0; border-radius: 14px; padding: 25px; margin-bottom: 20px; font-size: 1.3rem; line-height: 1.8; letter-spacing: 0.5px; min-height: 120px; word-wrap: break-word; color: #333; }
+        .char { position: relative; transition: all 0.1s ease; }
+        .char.correct { color: #16a34a; background: rgba(22, 163, 74, 0.08); border-radius: 3px; }
+        .char.incorrect { color: #dc2626; background: rgba(220, 38, 38, 0.08); border-radius: 3px; text-decoration: underline; }
+        .char.current { background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-radius: 3px; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0.7; } }
+        .char-wrapper { display: inline-flex; flex-direction: column; align-items: center; position: relative; vertical-align: bottom; }
+        .char-pinyin { font-size: 0.65rem; color: #999; height: 0; overflow: hidden; transition: height 0.3s ease, margin 0.3s ease; letter-spacing: 0; font-weight: 400; line-height: 1; }
+        .show-pinyin .char-pinyin { height: 14px; margin-bottom: 1px; }
+        .input-area { width: 100%; padding: 15px 20px; font-size: 1.2rem; border: 2px solid #e0e0e8; border-radius: 14px; outline: none; transition: all 0.3s ease; margin-bottom: 20px; background: white; color: #333; }
+        .input-area:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+        .input-area:disabled { background: #f5f5f5; cursor: not-allowed; }
+        .input-area::placeholder { color: #aaa; }
+        .btn-container { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; }
+        .btn { padding: 12px 30px; font-size: 1rem; font-weight: 600; border: none; border-radius: 10px; cursor: pointer; transition: all 0.3s ease; letter-spacing: 0.5px; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4); }
+        .btn-secondary { background: #f5f5f5; color: #555; border: 2px solid #e0e0e0; }
+        .btn-secondary:hover { background: #eee; border-color: #ccc; color: #444; }
+        .instructions { text-align: center; color: #888; margin-top: 20px; font-size: 0.9rem; }
+        .result-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.3); justify-content: center; align-items: center; z-index: 1000; }
+        .result-content { background: white; backdrop-filter: blur(20px); padding: 40px; border-radius: 20px; text-align: center; max-width: 400px; width: 90%; animation: slideIn 0.3s ease; border: 1px solid #e8e8f0; }
+        @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .result-content h2 { color: #333; margin-bottom: 20px; font-size: 2rem; }
+        .result-stat { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #e8e8f0; }
+        .result-stat:last-child { border-bottom: none; }
+        .result-label { color: #888; }
+        .result-value { font-weight: 700; color: #667eea; }
+        .keyboard-container { background: #f5f6fa; border: 1px solid #e8e8f0; border-radius: 15px; padding: 30px; margin-bottom: 20px; }
+        .keyboard { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+        .keyboard-row { display: flex; gap: 6px; justify-content: center; }
+        .key { width: 50px; height: 50px; background: white; border: 2px solid #ddd; border-radius: 8px; display: flex; justify-content: center; align-items: center; font-size: 1.1rem; font-weight: 600; color: #333; transition: all 0.2s ease; cursor: default; }
+        .key.wide { width: 70px; } .key.wider { width: 90px; } .key.wide2 { width: 80px; } .key.space { width: 300px; }
+        .key.pinky { border-color: #e74c3c; } .key.ring { border-color: #f39c12; } .key.middle { border-color: #27ae60; } .key.index { border-color: #3498db; } .key.thumb { border-color: #9b59b6; }
+        .key.highlight { transform: scale(1.1); box-shadow: 0 0 20px rgba(102, 126, 234, 0.6); background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-color: transparent; }
+        .key.pressed { background: #28a745; color: white; border-color: #28a745; }
+        .key.wrong { background: #dc3545; color: white; border-color: #dc3545; }
+        .finger-legend { display: flex; justify-content: center; gap: 20px; margin-top: 20px; flex-wrap: wrap; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: #555; }
+        .legend-color { width: 20px; height: 20px; border-radius: 4px; }
+        .finger-exercise { text-align: center; margin-bottom: 20px; }
+        .finger-exercise h3 { color: #555; margin-bottom: 10px; }
+        .finger-exercise-text { font-size: 4rem; letter-spacing: 5px; background: linear-gradient(135deg, #667eea, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700; margin: 20px 0; min-height: 80px; display: flex; justify-content: center; align-items: center; }
+        .game-area { background: #f0f2f8; border-radius: 15px; padding: 20px; min-height: 550px; position: relative; overflow: hidden; margin-bottom: 20px; }
+        .falling-word { position: absolute; font-size: 0.85rem; font-weight: 700; color: white; padding: 4px 10px; background: linear-gradient(180deg, #ff4444 0%, #cc0000 100%); border-radius: 4px 4px 8px 8px; transition: top 0.1s linear; letter-spacing: 1px; z-index: 2; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        .falling-word::before { content: ''; position: absolute; top: 50%; left: -12px; width: 12px; height: 4px; background: #ff4444; border-radius: 4px 0 0 4px; transform: translateY(-50%); }
+        .falling-word::after { content: ''; position: absolute; top: 50%; right: -12px; width: 12px; height: 4px; background: #ff4444; border-radius: 0 4px 4px 0; transform: translateY(-50%); }
+        .falling-word.matched { animation: plane-destroy 0.5s ease-out forwards; }
+        @keyframes plane-destroy { 0% { transform: scale(1) rotate(0deg); opacity: 1; } 30% { transform: scale(1.2) rotate(10deg); background: #ff8800; } 100% { transform: scale(0) rotate(45deg) translateY(30px); opacity: 0; } }
+        .player-plane { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); width: 40px; height: 40px; z-index: 5; }
+        .player-plane-body { width: 0; height: 0; border-left: 20px solid transparent; border-right: 20px solid transparent; border-bottom: 35px solid #667eea; position: relative; filter: drop-shadow(0 0 8px rgba(102, 126, 234, 0.5)); }
+        .player-plane-body::before { content: ''; position: absolute; top: 10px; left: -25px; width: 15px; height: 4px; background: #667eea; border-radius: 2px; }
+        .player-plane-body::after { content: ''; position: absolute; top: 10px; right: -25px; width: 15px; height: 4px; background: #667eea; border-radius: 2px; }
+        .bullet { position: absolute; width: 4px; height: 12px; background: linear-gradient(to top, #667eea, #a855f7); border-radius: 2px; z-index: 4; box-shadow: 0 0 6px rgba(102, 126, 234, 0.6); }
+        .explosion-particle { position: absolute; width: 8px; height: 8px; border-radius: 50%; pointer-events: none; z-index: 10; animation: particle-fly 0.6s ease-out forwards; }
+        @keyframes particle-fly { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { opacity: 0; } }
+        .game-input { width: 100%; padding: 15px 20px; font-size: 1.3rem; border: 3px solid #667eea; border-radius: 14px; outline: none; background: white; color: #333; text-align: center; }
+        .game-input:focus { border-color: #764ba2; box-shadow: 0 0 0 3px rgba(118, 75, 162, 0.1); }
+        .game-input::placeholder { color: #aaa; }
+        .game-stats { display: flex; justify-content: space-around; margin-top: 20px; }
+        .game-stat { text-align: center; color: #555; }
+        .game-stat-value { font-size: 2rem; font-weight: 700; }
+        .game-stat-label { font-size: 0.9rem; color: #888; }
+        .game-over-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; color: #333; }
+        .game-over-overlay h2 { font-size: 2.5rem; margin-bottom: 20px; }
+        .classic-mode { display: block; } .finger-mode { display: none; } .game-mode { display: none; }
+        .level-banner { text-align: center; font-size: 1.6rem; font-weight: 800; color: #333; margin-bottom: 15px; padding: 10px 20px; background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); border: none; border-radius: 12px; letter-spacing: 2px; }
+    </style>
+</head>
+<body>
+    <div class="stars-layer" id="starsLayer"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="container">
+        <h1>⌨️ 打字练习中心</h1>
+        <div class="mode-tabs">
+            <button class="mode-tab active" data-mode="classic">📝 经典练习</button>
+            <button class="mode-tab" data-mode="finger">⌨️ 指法训练</button>
+            <button class="mode-tab" data-mode="game">✈️ 飞机大战</button>
+        </div>
+        <div class="classic-mode" id="classicMode">
+            <div class="stats-container">
+                <div class="stat-box timer-box"><div class="stat-label">时间</div><div class="stat-value" id="timer">180</div></div>
+                <div class="stat-box"><div class="stat-label">速度</div><div class="stat-value" id="wpm">0</div></div>
+                <div class="stat-box"><div class="stat-label">字数</div><div class="stat-value" id="cpm">0</div></div>
+                <div class="stat-box"><div class="stat-label">正确率</div><div class="stat-value" id="accuracy">100%</div></div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width: 0%"></div></div>
+            <div class="text-display" id="textDisplay"></div>
+            <input type="text" class="input-area" id="inputArea" placeholder="在此输入文字..." autocomplete="off" spellcheck="false">
+            <div class="btn-container">
+                <button class="btn btn-primary" id="startBtn">开始</button>
+                <button class="btn btn-secondary" id="resetBtn">重置</button>
+                <button class="btn btn-secondary" id="pinyinToggleBtn">🔤 显示拼音</button>
+            </div>
+            <p class="instructions">点击"开始"按钮或直接输入文字开始。尽可能快速准确地输入上面的文字！</p>
+        </div>
+        <div class="finger-mode" id="fingerMode">
+            <div class="stats-container">
+                <div class="stat-box"><div class="stat-label">当前练习</div><div class="stat-value" id="fingerLevel">1</div></div>
+                <div class="stat-box"><div class="stat-label">正确</div><div class="stat-value" id="fingerCorrect">0</div></div>
+                <div class="stat-box"><div class="stat-label">错误</div><div class="stat-value" id="fingerErrors">0</div></div>
+                <div class="stat-box"><div class="stat-label">正确率</div><div class="stat-value" id="fingerAccuracy">100%</div></div>
+            </div>
+            <div class="finger-exercise">
+                <h3 id="fingerTitle">基础指法练习</h3>
+                <div class="finger-exercise-text" id="fingerText">a</div>
+            </div>
+            <div class="keyboard-container">
+                <div class="keyboard">
+                    <div class="keyboard-row">
+                        <div class="key pinky" data-key="`">`</div><div class="key pinky" data-key="1">1</div><div class="key ring" data-key="2">2</div><div class="key middle" data-key="3">3</div><div class="key index" data-key="4">4</div><div class="key index" data-key="5">5</div><div class="key index" data-key="6">6</div><div class="key middle" data-key="7">7</div><div class="key ring" data-key="8">8</div><div class="key pinky" data-key="9">9</div><div class="key pinky" data-key="0">0</div><div class="key pinky" data-key="-">-</div><div class="key pinky" data-key="=">=</div>
+                    </div>
+                    <div class="keyboard-row">
+                        <div class="key pinky wider" data-key="tab">Tab</div><div class="key pinky" data-key="q">Q</div><div class="key ring" data-key="w">W</div><div class="key middle" data-key="e">E</div><div class="key index" data-key="r">R</div><div class="key index" data-key="t">T</div><div class="key index" data-key="y">Y</div><div class="key index" data-key="u">U</div><div class="key middle" data-key="i">I</div><div class="key ring" data-key="o">O</div><div class="key pinky" data-key="p">P</div><div class="key pinky" data-key="[">[</div><div class="key pinky" data-key="]">]</div><div class="key pinky" data-key="\\">\</div>
+                    </div>
+                    <div class="keyboard-row">
+                        <div class="key pinky wide2" data-key="caps">Caps</div><div class="key pinky" data-key="a">A</div><div class="key ring" data-key="s">S</div><div class="key middle" data-key="d">D</div><div class="key index" data-key="f">F</div><div class="key index" data-key="g">G</div><div class="key index" data-key="h">H</div><div class="key index" data-key="j">J</div><div class="key middle" data-key="k">K</div><div class="key ring" data-key="l">L</div><div class="key pinky" data-key=";">;</div><div class="key pinky" data-key="'">'</div><div class="key pinky wide" data-key="enter">Enter</div>
+                    </div>
+                    <div class="keyboard-row">
+                        <div class="key pinky wider" data-key="shift">Shift</div><div class="key pinky" data-key="z">Z</div><div class="key ring" data-key="x">X</div><div class="key middle" data-key="c">C</div><div class="key index" data-key="v">V</div><div class="key index" data-key="b">B</div><div class="key index" data-key="n">N</div><div class="key middle" data-key="m">M</div><div class="key ring" data-key=",">,</div><div class="key pinky" data-key=".">.</div><div class="key pinky" data-key="/">/</div><div class="key pinky wider" data-key="shift">Shift</div>
+                    </div>
+                    <div class="keyboard-row">
+                        <div class="key thumb wider" data-key="ctrl">Ctrl</div><div class="key thumb" data-key="alt">Alt</div><div class="key thumb" data-key="meta">Cmd</div><div class="key thumb space" data-key=" ">空格</div><div class="key thumb" data-key="meta">Cmd</div><div class="key thumb" data-key="alt">Alt</div><div class="key thumb wider" data-key="ctrl">Ctrl</div>
+                    </div>
+                </div>
+            </div>
+            <div class="finger-legend">
+                <div class="legend-item"><div class="legend-color" style="background: #e74c3c;"></div>小指</div>
+                <div class="legend-item"><div class="legend-color" style="background: #f39c12;"></div>无名指</div>
+                <div class="legend-item"><div class="legend-color" style="background: #27ae60;"></div>中指</div>
+                <div class="legend-item"><div class="legend-color" style="background: #3498db;"></div>食指</div>
+                <div class="legend-item"><div class="legend-color" style="background: #9b59b6;"></div>拇指</div>
+            </div>
+            <input type="text" class="input-area" id="fingerInput" placeholder="在此输入练习字符..." autocomplete="off" spellcheck="false" style="margin-top: 20px;">
+            <div class="btn-container" style="margin-top: 20px;">
+                <button class="btn btn-primary" id="fingerNextBtn">下一关</button>
+                <button class="btn btn-secondary" id="fingerResetBtn">重置</button>
+            </div>
+        </div>
+        <div class="game-mode" id="gameMode">
+            <div class="level-banner" id="levelBanner">第 1 关</div>
+            <div class="stats-container">
+                <div class="stat-box timer-box"><div class="stat-label">时间</div><div class="stat-value" id="gameTimer">60</div></div>
+                <div class="stat-box"><div class="stat-label">得分</div><div class="stat-value" id="gameScore">0</div></div>
+                <div class="stat-box"><div class="stat-label">连击</div><div class="stat-value" id="gameCombo">0</div></div>
+                <div class="stat-box"><div class="stat-label">目标</div><div class="stat-value" id="gameTarget">0/5</div></div>
+            </div>
+            <div class="game-area" id="gameArea">
+                <div class="player-plane" id="playerPlane"><div class="player-plane-body"></div></div>
+            </div>
+            <input type="text" class="game-input" id="gameInput" placeholder="输入敌机上的字母发射导弹..." autocomplete="off" spellcheck="false">
+            <div class="btn-container">
+                <button class="btn btn-primary" id="gameStartBtn">开始游戏</button>
+                <button class="btn btn-secondary" id="gameResetBtn">重置</button>
+            </div>
+            <p class="instructions">敌机从上方飞来，输入字母发射导弹击落它们！</p>
+        </div>
+    </div>
+    <div class="result-modal" id="resultModal">
+        <div class="result-content">
+            <h2>🎉 时间到！</h2>
+            <div class="result-stat"><span class="result-label">WPM</span><span class="result-value" id="finalWpm">0</span></div>
+            <div class="result-stat"><span class="result-label">CPM</span><span class="result-value" id="finalCpm">0</span></div>
+            <div class="result-stat"><span class="result-label">正确率</span><span class="result-value" id="finalAccuracy">0%</span></div>
+            <div class="result-stat"><span class="result-label">输入字符数</span><span class="result-value" id="finalChars">0</span></div>
+            <div class="result-stat"><span class="result-label">错误数</span><span class="result-value" id="finalErrors">0</span></div>
+            <button class="btn btn-primary" id="tryAgainBtn" style="margin-top: 20px;">再试一次</button>
+        </div>
+    </div>
+    <div class="result-modal" id="gameOverModal">
+        <div class="result-content">
+            <h2>🎮 游戏结束！</h2>
+            <div class="result-stat"><span class="result-label">最终得分</span><span class="result-value" id="finalGameScore">0</span></div>
+            <div class="result-stat"><span class="result-label">到达关卡</span><span class="result-value" id="finalGameLevel">1</span></div>
+            <div class="result-stat"><span class="result-label">最高连击</span><span class="result-value" id="finalGameCombo">0</span></div>
+            <button class="btn btn-primary" id="playAgainBtn" style="margin-top: 20px;">再玩一次</button>
+        </div>
+    </div>
+    <div class="result-modal" id="levelCompleteModal">
+        <div class="result-content">
+            <h2>🎉 关卡通过！</h2>
+            <p id="levelCompleteText" style="font-size:1.2rem; color:#666; margin-bottom:15px;">准备进入下一关</p>
+            <div class="result-stat"><span class="result-label">当前得分</span><span class="result-value" id="levelScore">0</span></div>
+            <button class="btn btn-primary" id="nextLevelBtn" style="margin-top: 20px;">下一关</button>
+        </div>
+    </div>
+    <script>
+        const modeTabs = document.querySelectorAll('.mode-tab');
+        const classicMode = document.getElementById('classicMode');
+        const fingerMode = document.getElementById('fingerMode');
+        const gameMode = document.getElementById('gameMode');
+        let currentMode = 'classic';
+        modeTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const mode = tab.dataset.mode;
+                currentMode = mode;
+                modeTabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                classicMode.style.display = mode === 'classic' ? 'block' : 'none';
+                fingerMode.style.display = mode === 'finger' ? 'block' : 'none';
+                gameMode.style.display = mode === 'game' ? 'block' : 'none';
+                if (mode === 'classic') inputArea.focus();
+                else if (mode === 'finger') fingerInput.focus();
+                else if (mode === 'game') gameInput.focus();
+            });
+        });
+        const texts = [
+            "千里之行，始于足下。不积跬步，无以至千里；不积小流，无以成江海。",
+            "学而不思则罔，思而不学则殆。知识就是力量，学习改变命运。",
+            "天行健，君子以自强不息。地势坤，君子以厚德载物。",
+            "书山有路勤为径，学海无涯苦作舟。宝剑锋从磨砺出，梅花香自苦寒来。",
+            "业精于勤，荒于嬉；行成于思，毁于随。勤奋是成功的基石。",
+            "路漫漫其修远兮，吾将上下而求索。追求真理永无止境。",
+            "知人者智，自知者明。胜人者有力，自胜者强。了解自己最重要。",
+            "冰冻三尺，非一日之寒。只要功夫深，铁杵磨成针。坚持就是胜利。",
+            "三人行，必有我师焉。择其善者而从之，其不善者而改之。",
+            "少年易老学难成，一寸光阴不可轻。未觉池塘春草梦，阶前梧叶已秋声。"
+        ];
+        const pinyinMap = {"千":"qiān","里":"lǐ","之":"zhī","行":"xíng","始":"shǐ","于":"yú","足":"zú","下":"xià","不":"bù","积":"jī","跬":"kuǐ","步":"bù","无":"wú","以":"yǐ","至":"zhì","小":"xiǎo","流":"liú","成":"chéng","江":"jiāng","海":"hǎi","学":"xué","而":"ér","思":"sī","则":"zé","罔":"wǎng","殆":"dài","知":"zhī","识":"shí","就":"jiù","是":"shì","力":"lì","量":"liàng","改":"gǎi","变":"biàn","命":"mìng","天":"tiān","健":"jiàn","君":"jūn","子":"zǐ","自":"zì","强":"qiáng","息":"xī","地":"dì","势":"shì","坤":"kūn","厚":"hòu","德":"dé","载":"zài","物":"wù","书":"shū","山":"shān","有":"yǒu","路":"lù","勤":"qín","为":"wéi","径":"jìng","涯":"yá","苦":"kǔ","作":"zuò","舟":"zhōu","宝":"bǎo","剑":"jiàn","锋":"fēng","从":"cóng","磨":"mó","砺":"lì","出":"chū","梅":"méi","花":"huā","香":"xiāng","寒":"hán","来":"lái","业":"yè","精":"jīng","荒":"huāng","嬉":"xī","毁":"huǐ","随":"suí","奋":"fèn","基":"jī","石":"shí","漫":"màn","其":"qí","修":"xiū","远":"yuǎn","兮":"xī","吾":"wú","将":"jiāng","上":"shàng","求":"qiú","索":"suǒ","追":"zhuī","真":"zhēn","理":"lǐ","永":"yǒng","止":"zhǐ","人":"rén","者":"zhě","智":"zhì","明":"míng","胜":"shèng","了":"le","解":"jiě","最":"zuì","重":"zhòng","要":"yào","冰":"bīng","冻":"dòng","三":"sān","尺":"chǐ","非":"fēi","一":"yī","日":"rì","只":"zhǐ","要":"yào","功":"gōng","深":"shēn","铁":"tiě","杵":"chǔ","针":"zhēn","坚":"jiān","持":"chí","就":"jiù","是":"shì","利":"lì","二":"èr","必":"bì","我":"wǒ","师":"shī","焉":"yān","择":"zé","善":"shàn","与":"yǔ","也":"yě","他":"tā","的":"de","少":"shào","年":"nián","易":"yì","老":"lǎo","难":"nán","寸":"cùn","光":"guāng","阴":"yīn","可":"kě","轻":"qīng","未":"wèi","觉":"jué","塘":"táng","草":"cǎo","梦":"mèng","阶":"jiē","前":"qián","梧":"wú","叶":"yè","已":"yǐ","秋":"qiū","声":"shēng","，":"","。":"","；":"","：":""};
+        let showPinyin = false;
+        const textDisplay = document.getElementById('textDisplay');
+        const inputArea = document.getElementById('inputArea');
+        const timerElement = document.getElementById('timer');
+        const wpmElement = document.getElementById('wpm');
+        const cpmElement = document.getElementById('cpm');
+        const accuracyElement = document.getElementById('accuracy');
+        const progressFill = document.getElementById('progressFill');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const resultModal = document.getElementById('resultModal');
+        const tryAgainBtn = document.getElementById('tryAgainBtn');
+        let currentText = '', timeLeft = 180, timer = null, isRunning = false, correctChars = 0, totalChars = 0, errors = 0;
+        function initClassic() { currentText = texts[Math.floor(Math.random() * texts.length)]; displayText(); resetClassic(); }
+        function displayText() {
+            textDisplay.innerHTML = currentText.split('').map((char, index) => { const py = pinyinMap[char] || ''; if (py) return `<span class="char-wrapper"><span class="char-pinyin">${py}</span><span class="char" data-index="${index}">${char}</span></span>`; return `<span class="char" data-index="${index}">${char}</span>`; }).join('');
+            if (showPinyin) textDisplay.classList.add('show-pinyin'); else textDisplay.classList.remove('show-pinyin');
+        }
+        function resetClassic() { clearInterval(timer); isRunning = false; timeLeft = 180; correctChars = 0; totalChars = 0; errors = 0; timerElement.textContent = timeLeft; wpmElement.textContent = '0'; cpmElement.textContent = '0'; accuracyElement.textContent = '100%'; progressFill.style.width = '0%'; inputArea.value = ''; inputArea.disabled = false; inputArea.placeholder = '在此输入文字...'; inputArea.focus(); document.querySelectorAll('.char').forEach(char => char.className = 'char'); resultModal.style.display = 'none'; }
+        function startClassic() { if (isRunning) return; isRunning = true; inputArea.focus(); inputArea.placeholder = ''; timer = setInterval(() => { timeLeft--; timerElement.textContent = timeLeft; updateClassicStats(); if (timeLeft <= 0) endClassic(); }, 1000); }
+        function updateClassicStats() { const timeElapsed = (180 - timeLeft) / 60; if (timeElapsed > 0) { wpmElement.textContent = Math.round((correctChars / 5) / timeElapsed); cpmElement.textContent = Math.round(correctChars / timeElapsed); accuracyElement.textContent = (totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 100) + '%'; } progressFill.style.width = Math.min((inputArea.value.length / currentText.length) * 100, 100) + '%'; }
+        function handleClassicInput() {
+            if (!isRunning && inputArea.value.length > 0) startClassic();
+            const inputText = inputArea.value; const chars = document.querySelectorAll('.char'); correctChars = 0; totalChars = inputText.length; errors = 0; let lastCorrectIndex = -1;
+            for (let i = 0; i < inputText.length; i++) { if (inputText[i] === currentText[i]) { lastCorrectIndex = i; correctChars++; } else break; }
+            chars.forEach((charSpan, index) => { const char = inputText[index]; if (char == null) charSpan.className = 'char'; else if (index <= lastCorrectIndex) charSpan.className = 'char correct'; else { charSpan.className = 'char'; errors++; } });
+            if (inputText.length > 0) { if (inputText[inputText.length - 1] === currentText[inputText.length - 1]) playSound('correct'); else playSound('wrong'); }
+            const currentIndex = lastCorrectIndex + 1; if (currentIndex < chars.length) chars[currentIndex].classList.add('current');
+            updateClassicStats(); if (inputText.length >= currentText.length) endClassic();
+        }
+        function endClassic() { clearInterval(timer); isRunning = false; inputArea.disabled = true; const timeElapsed = (180 - timeLeft) / 60; document.getElementById('finalWpm').textContent = timeElapsed > 0 ? Math.round((correctChars / 5) / timeElapsed) : 0; document.getElementById('finalCpm').textContent = timeElapsed > 0 ? Math.round(correctChars / timeElapsed) : 0; document.getElementById('finalAccuracy').textContent = (totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 100) + '%'; document.getElementById('finalChars').textContent = totalChars; document.getElementById('finalErrors').textContent = errors; resultModal.style.display = 'flex'; }
+        startBtn.addEventListener('click', () => { resetClassic(); startClassic(); });
+        resetBtn.addEventListener('click', () => { currentText = texts[Math.floor(Math.random() * texts.length)]; displayText(); resetClassic(); });
+        tryAgainBtn.addEventListener('click', () => { currentText = texts[Math.floor(Math.random() * texts.length)]; displayText(); resetClassic(); });
+        inputArea.addEventListener('input', handleClassicInput);
+        inputArea.addEventListener('paste', e => e.preventDefault());
+        const pinyinToggleBtn = document.getElementById('pinyinToggleBtn');
+        pinyinToggleBtn.addEventListener('click', () => { showPinyin = !showPinyin; if (showPinyin) { textDisplay.classList.add('show-pinyin'); pinyinToggleBtn.textContent = '🔤 隐藏拼音'; pinyinToggleBtn.classList.add('btn-primary'); pinyinToggleBtn.classList.remove('btn-secondary'); } else { textDisplay.classList.remove('show-pinyin'); pinyinToggleBtn.textContent = '🔤 显示拼音'; pinyinToggleBtn.classList.remove('btn-primary'); pinyinToggleBtn.classList.add('btn-secondary'); } });
+        const fingerExercises = [
+            {title:"左手食指-基准键",keys:"f",highlight:["f"]},{title:"右手食指-基准键",keys:"j",highlight:["j"]},{title:"左手食指-上排",keys:"r",highlight:["r"]},{title:"左手食指-下排",keys:"v",highlight:["v"]},{title:"右手食指-上排",keys:"u",highlight:["u"]},{title:"右手食指-下排",keys:"m",highlight:["m"]},{title:"左手食指-中排",keys:"g",highlight:["g"]},{title:"右手食指-中排",keys:"h",highlight:["h"]},{title:"左手食指-上排2",keys:"t",highlight:["t"]},{title:"右手食指-上排2",keys:"y",highlight:["y"]},{title:"左手食指-下排2",keys:"b",highlight:["b"]},{title:"右手食指-下排2",keys:"n",highlight:["n"]},
+            {title:"左手中指-基准键",keys:"d",highlight:["d"]},{title:"右手中指-基准键",keys:"k",highlight:["k"]},{title:"左手中指-上排",keys:"e",highlight:["e"]},{title:"左手中指-下排",keys:"c",highlight:["c"]},{title:"右手中指-上排",keys:"i",highlight:["i"]},{title:"右手中指-下排",keys:",",highlight:[","]},
+            {title:"左手无名指-基准键",keys:"s",highlight:["s"]},{title:"右手无名指-基准键",keys:"l",highlight:["l"]},{title:"左手无名指-上排",keys:"w",highlight:["w"]},{title:"左手无名指-下排",keys:"x",highlight:["x"]},{title:"右手无名指-上排",keys:"o",highlight:["o"]},{title:"右手无名指-下排",keys:".",highlight:["."]},
+            {title:"左手小指-基准键",keys:"a",highlight:["a"]},{title:"右手小指-基准键",keys:";",highlight:[";"]},{title:"左手小指-上排",keys:"q",highlight:["q"]},{title:"左手小指-下排",keys:"z",highlight:["z"]},{title:"右手小指-��排",keys:"p",highlight:["p"]},
+            {title:"数字-1",keys:"1",highlight:["1"]},{title:"数字-2",keys:"2",highlight:["2"]},{title:"数字-3",keys:"3",highlight:["3"]},{title:"数字-4",keys:"4",highlight:["4"]},{title:"数字-5",keys:"5",highlight:["5"]},{title:"数字-6",keys:"6",highlight:["6"]},{title:"数字-7",keys:"7",highlight:["7"]},{title:"数字-8",keys:"8",highlight:["8"]},{title:"数字-9",keys:"9",highlight:["9"]},{title:"数字-0",keys:"0",highlight:["0"]},
+            {title:"食指组合-左手",keys:"ff",highlight:[]},{title:"食指组合-右手",keys:"jj",highlight:[]},{title:"食指交替",keys:"fj",highlight:[]},{title:"中指组合",keys:"dk",highlight:[]},{title:"无名指组合",keys:"sl",highlight:[]},{title:"小指组合",keys:"a;",highlight:[]},{title:"基准键行",keys:"asdf",highlight:[]},{title:"基准键行-右",keys:"jkl;",highlight:[]},{title:"上排字母",keys:"qwer",highlight:[]},{title:"上排字母-右",keys:"uiop",highlight:[]},{title:"下排字母",keys:"zxcv",highlight:[]},{title:"下排字母-右",keys:"m,.",highlight:[]},
+            {title:"混合练习1",keys:"the",highlight:[]},{title:"混合练习2",keys:"and",highlight:[]},{title:"混合练习3",keys:"for",highlight:[]},{title:"混合练习4",keys:"you",highlight:[]},{title:"混合练习5",keys:"hello",highlight:[]},{title:"混合练习6",keys:"world",highlight:[]},{title:"混合练习7",keys:"quick",highlight:[]},{title:"终极挑战",keys:"keyboard",highlight:[]}
+        ];
+        const fingerInput = document.getElementById('fingerInput');
+        const fingerText = document.getElementById('fingerText');
+        const fingerTitle = document.getElementById('fingerTitle');
+        const fingerLevelEl = document.getElementById('fingerLevel');
+        const fingerCorrectEl = document.getElementById('fingerCorrect');
+        const fingerErrorsEl = document.getElementById('fingerErrors');
+        const fingerAccuracyEl = document.getElementById('fingerAccuracy');
+        let fingerLevel = 0, fingerCorrect = 0, fingerErrors = 0, fingerTargetText = '';
+        function initFinger() { loadFingerLevel(); }
+        function loadFingerLevel() {
+            const exercise = fingerExercises[fingerLevel]; fingerTitle.textContent = `基础��法练习 - ${exercise.title}`; fingerTargetText = exercise.keys; fingerText.textContent = fingerTargetText; fingerLevelEl.textContent = fingerLevel + 1;
+            document.querySelectorAll('.key').forEach(key => key.classList.remove('highlight')); exercise.highlight.forEach(k => { const keyEl = document.querySelector(`.key[data-key="${k}"]`); if (keyEl) keyEl.classList.add('highlight'); });
+            fingerInput.value = ''; fingerInput.focus();
+        }
+        function handleFingerInput(e) {
+            const inputChar = e.data; if (!inputChar) return; const targetChar = fingerTargetText[fingerInput.value.length - 1]; const keyEl = document.querySelector(`.key[data-key="${inputChar.toLowerCase()}"]`);
+            if (inputChar === targetChar) { fingerCorrect++; playSound('correct'); if (keyEl) { keyEl.classList.remove('wrong'); keyEl.classList.add('pressed'); setTimeout(() => keyEl.classList.remove('pressed'), 200); } } else { fingerErrors++; playSound('wrong'); if (keyEl) { keyEl.classList.remove('pressed'); keyEl.classList.add('wrong'); setTimeout(() => keyEl.classList.remove('wrong'), 300); } }
+            fingerCorrectEl.textContent = fingerCorrect; fingerErrorsEl.textContent = fingerErrors; const total = fingerCorrect + fingerErrors; fingerAccuracyEl.textContent = total > 0 ? Math.round((fingerCorrect / total) * 100) + '%' : '100%';
+            if (fingerInput.value.length >= fingerTargetText.length) { setTimeout(() => { if (fingerLevel < fingerExercises.length - 1) { fingerLevel++; loadFingerLevel(); } }, 300); }
+        }
+        document.getElementById('fingerNextBtn').addEventListener('click', () => { if (fingerLevel < fingerExercises.length - 1) { fingerLevel++; loadFingerLevel(); } });
+        document.getElementById('fingerResetBtn').addEventListener('click', () => { fingerLevel = 0; fingerCorrect = 0; fingerErrors = 0; fingerCorrectEl.textContent = '0'; fingerErrorsEl.textContent = '0'; fingerAccuracyEl.textContent = '100%'; loadFingerLevel(); });
+        fingerInput.addEventListener('input', handleFingerInput);
+        const gameLevels = [
+            {name:"第1关-基准键",pool:["a","s","d","f","j","k","l"],target:6,spawnInterval:3500,fallSpeed:0.3},{name:"第2关-扩展键",pool:["g","h","r","t","u","y"],target:7,spawnInterval:3200,fallSpeed:0.35},{name:"第3关-下排键",pool:["v","b","n","m","c","x"],target:8,spawnInterval:3000,fallSpeed:0.4},{name:"第4关-上排键",pool:["e","w","q","i","o","p"],target:8,spawnInterval:2800,fallSpeed:0.4},{name:"第5关-边缘键",pool:["z",";",".",",","/","["],target:9,spawnInterval:2600,fallSpeed:0.45},
+            {name:"第6关-数字1-5",pool:["1","2","3","4","5"],target:8,spawnInterval:2800,fallSpeed:0.4},{name:"第7关-数字6-0",pool:["6","7","8","9","0"],target:8,spawnInterval:2600,fallSpeed:0.45},
+            {name:"第8关-符号",pool:["-","=","[","]","\\",";","'",",",".","/"],target:10,spawnInterval:2400,fallSpeed:0.45},
+            {name:"第9关-大写字母",pool:["A","S","D","F","J","K","L","G","H"],target:10,spawnInterval:2400,fallSpeed:0.5},{name:"第10关-大写扩展",pool:["R","T","U","Y","E","W","Q","I","O","P"],target:10,spawnInterval:2200,fallSpeed:0.5},
+            {name:"第11关-字母混合",pool:["a","s","d","f","j","k","l","g","h","r","t","u","y"],target:12,spawnInterval:2200,fallSpeed:0.5},{name:"第12关-全字母",pool:["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"],target:14,spawnInterval:2000,fallSpeed:0.55},
+            {name:"第13关-字母+数字",pool:["a","s","d","f","1","2","3","j","k","4","5","6"],target:14,spawnInterval:2000,fallSpeed:0.55},
+            {name:"第14关-综合挑战",pool:["a","s","d","f","A","S","1","2","j","k","J","K","3","4","g","h","G","H"],target:16,spawnInterval:1800,fallSpeed:0.6},{name:"第15关-终极挑战",pool:["a","b","c","A","B","1","2","3","d","e","D","E","4","5","f","g","F","G","6","7"],target:18,spawnInterval:1600,fallSpeed:0.65}
+        ];
+        function getLevelConfig(level) { return gameLevels[Math.min(level - 1, gameLevels.length - 1)]; }
+        function getLevelPool(level) { return getLevelConfig(level).pool; }
+        const gameArea = document.getElementById('gameArea');
+        const gameInput = document.getElementById('gameInput');
+        const gameTimerEl = document.getElementById('gameTimer');
+        const gameScoreEl = document.getElementById('gameScore');
+        const gameComboEl = document.getElementById('gameCombo');
+        const gameTargetEl = document.getElementById('gameTarget');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const levelCompleteModal = document.getElementById('levelCompleteModal');
+        const levelBanner = document.getElementById('levelBanner');
+        let gameTimeLeft = 60, gameScore = 0, gameCombo = 0, maxCombo = 0, gameWordsCleared = 0, gameTimer = null, gameRunning = false, fallingWords = [], wordSpawnTimer = null, currentLevel = 1, levelTarget = 0, currentFallSpeed = 0.3, currentSpawnInterval = 3500, lives = 3;
+        function startGame() { if (gameRunning) return; currentLevel = 1; gameScore = 0; maxCombo = 0; lives = 3; loadLevel(); }
+        function loadLevel() {
+            gameRunning = false; clearInterval(gameTimer); clearInterval(wordSpawnTimer); fallingWords.forEach(fw => fw.el.remove()); fallingWords = [];
+            const config = getLevelConfig(currentLevel); levelTarget = config.target; currentFallSpeed = config.fallSpeed; currentSpawnInterval = config.spawnInterval; gameWordsCleared = 0; gameCombo = 0; gameTimeLeft = 60;
+            levelBanner.textContent = config.name || `第 ${currentLevel} 关`; gameTimerEl.textContent = gameTimeLeft; gameTargetEl.textContent = `0/${levelTarget}`; gameScoreEl.textContent = gameScore; gameComboEl.textContent = gameCombo; gameInput.value = ''; gameInput.disabled = false; gameInput.focus(); gameOverModal.style.display = 'none'; levelCompleteModal.style.display = 'none';
+            gameRunning = true; gameTimer = setInterval(() => { gameTimeLeft--; gameTimerEl.textContent = gameTimeLeft; if (gameTimeLeft <= 0) endGame(); }, 1000); wordSpawnTimer = setInterval(spawnWord, currentSpawnInterval); spawnWord(); requestAnimationFrame(updateFallingWords);
+        }
+        function spawnWord() { if (!gameRunning) return; const pool = getLevelPool(currentLevel); const letter = pool[Math.floor(Math.random() * pool.length)]; const wordEl = document.createElement('div'); wordEl.className = 'falling-word'; wordEl.textContent = letter; wordEl.style.left = Math.random() * (gameArea.offsetWidth - 80) + 'px'; wordEl.style.top = '0px'; gameArea.appendChild(wordEl); fallingWords.push({el: wordEl, word: letter, y: 0}); }
+        function updateFallingWords() { if (!gameRunning) return; const toRemove = []; fallingWords.forEach((fw, index) => { fw.y += currentFallSpeed; fw.el.style.top = fw.y + 'px'; if (fw.y > gameArea.offsetHeight - 100) { toRemove.push(index); fw.el.remove(); gameCombo = 0; gameComboEl.textContent = gameCombo; lives--; if (lives <= 0) endGame(); } }); toRemove.reverse().forEach(i => fallingWords.splice(i, 1)); if (gameRunning) requestAnimationFrame(updateFallingWords); }
+        function handleGameInput() {
+            const input = gameInput.value.toLowerCase().trim(); if (!input) return;
+            for (let i = 0; i < fallingWords.length; i++) { if (fallingWords[i].word.toLowerCase() === input) { const el = fallingWords[i].el; const rect = el.getBoundingClientRect(); const areaRect = gameArea.getBoundingClientRect(); const cx = rect.left - areaRect.left + rect.width / 2; const cy = rect.top - areaRect.top + rect.height / 2; fireBullet(el); createExplosion(cx, cy); playSound('explode'); el.classList.add('matched'); setTimeout(() => el.remove(), 500); fallingWords.splice(i, 1); gameCombo++; maxCombo = Math.max(maxCombo, gameCombo); gameScore += 10 * gameCombo; gameWordsCleared++; gameInput.value = ''; gameScoreEl.textContent = gameScore; gameComboEl.textContent = gameCombo; gameTargetEl.textContent = `${gameWordsCleared}/${levelTarget}`; if (gameWordsCleared >= levelTarget) levelComplete(); return; } }
+            gameInput.value = '';
+        }
+        function fireBullet(targetEl) {
+            const plane = document.getElementById('playerPlane'); const planeRect = plane.getBoundingClientRect(); const areaRect = gameArea.getBoundingClientRect(); const targetRect = targetEl.getBoundingClientRect();
+            const bullet = document.createElement('div'); bullet.className = 'bullet';
+            const startX = planeRect.left - areaRect.left + planeRect.width / 2 - 2; const startY = planeRect.top - areaRect.top; const endX = targetRect.left - areaRect.left + targetRect.width / 2 - 2; const endY = targetRect.top - areaRect.top;
+            bullet.style.left = startX + 'px'; bullet.style.top = startY + 'px'; gameArea.appendChild(bullet);
+            const duration = 200; const startTime = performance.now();
+            function animateBullet(currentTime) { const elapsed = currentTime - startTime; const progress = Math.min(elapsed / duration, 1); bullet.style.left = (startX + (endX - startX) * progress) + 'px'; bullet.style.top = (startY + (endY - startY) * progress) + 'px'; if (progress < 1) requestAnimationFrame(animateBullet); else bullet.remove(); }
+            requestAnimationFrame(animateBullet);
+        }
+        function createExplosion(cx, cy) { const colors = ['#ff4400','#ff8800','#ffcc00','#ffee66','#ff6600','#ff2200']; for (let i = 0; i < 12; i++) { const p = document.createElement('div'); p.className = 'explosion-particle'; const angle = (Math.PI * 2 / 12) * i + (Math.random() - 0.5) * 0.5; const dist = 40 + Math.random() * 60; const tx = Math.cos(angle) * dist; const ty = Math.sin(angle) * dist; const size = 4 + Math.random() * 8; p.style.width = size + 'px'; p.style.height = size + 'px'; p.style.left = cx + 'px'; p.style.top = cy + 'px'; p.style.background = colors[Math.floor(Math.random() * colors.length)]; p.style.boxShadow = '0 0 6px ' + p.style.background; p.style.animation = 'none'; gameArea.appendChild(p); requestAnimationFrame(() => { p.style.transition = 'all 0.5s ease-out'; p.style.transform = `translate(${tx}px, ${ty}px) scale(0)`; p.style.opacity = '0'; }); setTimeout(() => p.remove(), 600); } }
+        function levelComplete() { gameRunning = false; clearInterval(gameTimer); clearInterval(wordSpawnTimer); fallingWords.forEach(fw => fw.el.remove()); fallingWords = []; playSound('levelup'); document.getElementById('levelScore').textContent = gameScore; document.getElementById('levelCompleteText').textContent = `第 ${currentLevel} 关通过！准备进入第 ${currentLevel + 1} 关`; levelCompleteModal.style.display = 'flex'; }
+        function endGame() { gameRunning = false; clearInterval(gameTimer); clearInterval(wordSpawnTimer); gameInput.disabled = true; fallingWords.forEach(fw => fw.el.remove()); fallingWords = []; playSound('gameover'); document.getElementById('finalGameScore').textContent = gameScore; document.getElementById('finalGameLevel').textContent = currentLevel; document.getElementById('finalGameCombo').textContent = maxCombo; gameOverModal.style.display = 'flex'; }
+        function resetGame() { gameRunning = false; clearInterval(gameTimer); clearInterval(wordSpawnTimer); currentLevel = 1; gameScore = 0; gameCombo = 0; maxCombo = 0; gameWordsCleared = 0; lives = 3; fallingWords.forEach(fw => fw.el.remove()); fallingWords = []; levelBanner.textContent = gameLevels[0].name; gameTimerEl.textContent = '60'; gameTargetEl.textContent = '0/5'; gameScoreEl.textContent = '0'; gameComboEl.textContent = '0'; gameInput.value = ''; gameInput.disabled = false; gameOverModal.style.display = 'none'; levelCompleteModal.style.display = 'none'; }
+        document.getElementById('gameStartBtn').addEventListener('click', startGame);
+        document.getElementById('gameResetBtn').addEventListener('click', resetGame);
+        document.getElementById('playAgainBtn').addEventListener('click', () => { gameOverModal.style.display = 'none'; startGame(); });
+        document.getElementById('nextLevelBtn').addEventListener('click', () => { levelCompleteModal.style.display = 'none'; currentLevel++; loadLevel(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && levelCompleteModal.style.display === 'flex') { levelCompleteModal.style.display = 'none'; currentLevel++; loadLevel(); } });
+        gameInput.addEventListener('input', handleGameInput);
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination);
+            if (type === 'correct') { osc.type = 'sine'; osc.frequency.setValueAtTime(800, audioCtx.currentTime); osc.frequency.setValueAtTime(1000, audioCtx.currentTime + 0.05); gain.gain.setValueAtTime(0.15, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1); osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.1); }
+            else if (type === 'wrong') { osc.type = 'square'; osc.frequency.setValueAtTime(200, audioCtx.currentTime); gain.gain.setValueAtTime(0.12, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2); osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.2); }
+            else if (type === 'explode') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(400, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.4); gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4); osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.4); }
+            else if (type === 'levelup') { osc.type = 'sine'; osc.frequency.setValueAtTime(523, audioCtx.currentTime); osc.frequency.setValueAtTime(659, audioCtx.currentTime + 0.1); osc.frequency.setValueAtTime(784, audioCtx.currentTime + 0.2); osc.frequency.setValueAtTime(1047, audioCtx.currentTime + 0.3); gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5); osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.5); }
+            else if (type === 'gameover') { osc.type = 'sine'; osc.frequency.setValueAtTime(400, audioCtx.currentTime); osc.frequency.setValueAtTime(350, audioCtx.currentTime + 0.2); osc.frequency.setValueAtTime(300, audioCtx.currentTime + 0.4); osc.frequency.setValueAtTime(200, audioCtx.currentTime + 0.6); gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8); osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.8); }
+        }
+        (function() { const layer = document.getElementById('starsLayer'); for (let i = 0; i < 30; i++) { const star = document.createElement('div'); star.className = 'star'; const size = Math.random() * 2.5 + 0.5; star.style.width = size + 'px'; star.style.height = size + 'px'; star.style.left = Math.random() * 100 + '%'; star.style.top = Math.random() * 100 + '%'; layer.appendChild(star); } })();
+        initClassic(); initFinger(); inputArea.focus();
+    </script>
+</body>
+</html>
